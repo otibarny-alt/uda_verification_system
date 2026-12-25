@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Party Voter Verification</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:24px;color:#222;font-size:18px;line-height:1.45}
+.wrap{max-width:1100px;margin:auto}
+.main-navigation-nav{box-sizing:border-box;width:calc(100% - 36px);max-width:620px;margin:0 auto 16px;display:flex;justify-content:flex-start}
+.main-navigation-link{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;max-width:100%;background:#111;color:#fff;text-decoration:none;border:3px solid #ef7d00;border-radius:10px;padding:11px 16px;font-size:16px;line-height:1.2;font-weight:850;box-shadow:0 4px 14px #0003;white-space:normal;text-align:center}
+.main-navigation-link:hover,.main-navigation-link:focus{background:#ef7d00;color:#111;outline:2px solid #111;outline-offset:2px}
+.verification-banner{box-sizing:border-box;display:block;width:calc(100% - 36px);max-width:620px;max-height:145px;object-fit:contain;margin:0 auto 18px}
+.topbar{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#fff;padding:16px 20px;border-radius:11px;margin-bottom:18px;box-shadow:0 2px 10px #0001;font-size:18px}
+.card{background:#fff;padding:32px;border-radius:16px;box-shadow:0 6px 26px rgba(0,0,0,.11)}
+.card h1{font-size:36px;line-height:1.2}.card h3{font-size:23px}
+.row{display:flex;gap:12px}.row input{flex:1;padding:17px;font-size:21px;border:2px solid #aaa;border-radius:9px;min-height:58px}
+button{padding:15px 22px;border:0;border-radius:9px;font-size:18px;font-weight:800;cursor:pointer;min-height:54px}
+.primary{background:#222;color:#fff}.vote-btn{background:#147a35;color:white;font-weight:bold;font-size:18px;width:100%;margin-top:18px}
+.vote-btn[disabled]{opacity:.45;cursor:not-allowed}
+.electronic-btn[data-approved="true"]{opacity:1;cursor:default}
+.voting-choice{margin-top:18px;padding:16px;border:2px solid #ef7d00;border-radius:10px;background:#fff8e9}.voting-choice h3{margin:0 0 6px}.choice-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px}.paper-btn{background:#ef7d00;color:#111}.electronic-btn{background:#147a35;color:#fff}@media(max-width:650px){.choice-buttons{grid-template-columns:1fr}}
+#status{margin:18px 0;padding:14px;border-radius:8px;font-weight:700}
+.ok{background:#e9f8ed}.warn{background:#fff3cd}.bad{background:#fdecec}
+#result{display:none}.details{background:#f8f9fa;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-bottom:16px}
+.detail{display:grid;grid-template-columns:220px 1fr;gap:14px;padding:11px 0;border-bottom:1px solid #e5e7eb;font-size:18px}.detail:last-child{border-bottom:0}.label{font-weight:700}
+#photo{display:block;max-width:100%;max-height:520px;margin:10px auto;border-radius:10px;border:1px solid #ddd}
+.photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.photo-card{text-align:center;background:#fafafa;border:1px solid #e3e3e3;border-radius:10px;padding:12px}
+.photo-card h3{margin:0 0 10px;font-size:16px}
+.photo-card img{display:block;max-width:100%;max-height:420px;margin:auto;border-radius:8px;border:1px solid #ddd;cursor:zoom-in}
+@media(max-width:700px){.photo-grid{grid-template-columns:1fr}}
+.badge{display:inline-block;padding:7px 10px;border-radius:999px;font-weight:700}.eligible{background:#dff5e5}.wrong{background:#fff0c2}.voted{background:#ffd9d9}
+a{color:inherit}.optout{background:#a11;color:#fff;padding:8px 12px;border-radius:7px;border:0;cursor:pointer}.capacity-note{font-size:13px;color:#555;margin-top:4px}
+@media(max-width:650px){body{padding:13px;font-size:17px}.main-navigation-nav{width:100%;margin:0 auto 12px}.main-navigation-link{width:100%;padding:12px 14px;font-size:16px}.verification-banner{width:100%;margin-bottom:14px}.card{padding:22px}.card h1{font-size:29px}.row{flex-direction:column}.detail{grid-template-columns:1fr;gap:3px}.topbar{align-items:flex-start;flex-direction:column}}
+
+.zoom-modal{display:none;position:fixed;z-index:9999;inset:0;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:20px}
+.zoom-modal.open{display:flex}
+.zoom-content{max-width:96vw;max-height:92vh;object-fit:contain;cursor:zoom-out;touch-action:pinch-zoom}
+.zoom-close{position:fixed;top:16px;right:22px;color:#fff;background:rgba(0,0,0,.45);border:1px solid #fff;border-radius:999px;width:44px;height:44px;font-size:28px;line-height:38px;cursor:pointer}
+.zoom-caption{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;font-weight:700}
+.pairing-panel{background:#fff3cd;border:2px solid #ef7d00;border-radius:12px;padding:16px;margin:0 0 16px;text-align:center}.pairing-code{font-size:38px;letter-spacing:8px;font-weight:900;margin:8px}.pairing-refresh{background:#222;color:#fff}
+.stream-live-status{padding:12px 14px;border-radius:9px;margin:12px 0;font-weight:800}.stream-live-status.open{background:#e9f8ed;border:1px solid #147a35;color:#0d5725}.stream-live-status.closed{background:#fdecec;border:1px solid #b00020;color:#850017}.stream-live-status.waiting{background:#fff3cd;border:1px solid #b77900}
+
+#votingApprovalDialog {
+  box-sizing:border-box;width:min(32rem,calc(100% - 2rem));max-height:calc(100% - 2rem);
+  padding:0;border:1px solid #d7dce2;border-radius:18px;background:#fff;color:#172033;
+  box-shadow:0 18px 56px #0004;
+}
+#votingApprovalDialog::backdrop {background:#10182899;}
+.approval-dialog-content {padding:clamp(18px,5vw,28px);border-top:6px solid #ef7d00;}
+.approval-dialog-content h2 {margin:0 0 12px;font-size:clamp(1.35rem,5vw,1.75rem);line-height:1.2;}
+.approval-dialog-content p {margin:0 0 12px;line-height:1.5;font-size:1rem;}
+.approval-dialog-note {padding:12px 14px;border-radius:10px;background:#fff1d5;color:#583200;}
+.approval-dialog-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;}
+.approval-dialog-actions button {flex:1 1 9rem;min-height:48px;margin:0;font-size:1rem;}
+.approval-dialog-actions .approval-cancel {background:#fff;color:#172033;border:1px solid #828d9b;}
+.approval-dialog-actions .approval-submit {background:#17603a;color:#fff;border:1px solid #17603a;}
+.approval-dialog-actions button:focus-visible {outline:3px solid #1d4c85;outline-offset:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="verification-banner" src="{{ url_for('static', filename=party_banner_filename, v=party_banner_version) }}" alt="{{ party_brand.name }} Voters Verification System">
+  <div class="topbar">
+    <div>
+      <strong>{{ officer_username }}</strong><br>
+      Polling Station: <strong>{{ officer_station_display or "Not Assigned" }}</strong>
+      {% if officer_role != 'admin' and officer_role != 'terminal' %}<div id="capacityNote" class="capacity-note">Loading official capacity…</div>{% endif %}
+    </div>
+    <div>
+      {% if officer_role != 'admin' and officer_role != 'terminal' %}
+      <form method="post" action="/opt-out" style="display:inline" onsubmit="return confirm('Opt out and release your polling-station agent slot? You will be signed out.');">
+        <button class="optout" type="submit">Opt Out / Release Slot</button>
+      </form>&nbsp;
+      {% endif %}
+      {% if officer_role != 'terminal' %}<a href="/logout">Logout</a>{% endif %}
+    </div>
+  </div>
+
+  {% if officer_role == 'terminal' %}
+  <div class="pairing-panel">
+    <strong>Voting Terminal Pairing Code</strong>
+    <div id="terminalPairingCode" class="pairing-code">Loading…</div>
+    <p id="stationVotingMethod" role="status"></p>
+    <div id="terminalPairingExpiry">This one-time code is valid for five minutes.</div>
+    <button type="button" class="pairing-refresh" id="pairingRefresh" onclick="loadPairingCode(true)" disabled>Generate New Code</button>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h1>Voter Verification</h1>
+    <p>Election: <strong>{{ election_display }}</strong></p>
+    <div id="streamLiveStatus" class="stream-live-status waiting">Confirming the assigned stream status…</div>
+    <div class="row">
+      <input id="nationalId" inputmode="numeric" placeholder="Enter membership serial number" autocomplete="off" title="Enter the membership serial number.">
+      <button class="primary" id="verifyVoterButton" onclick="verifyVoter()">Verify Voter</button>
+    </div>
+    <div id="status"></div>
+
+    <div id="result">
+      <div class="details">
+        <div class="detail"><div class="label">Voter Name</div><div id="voterName">—</div></div>
+        <div class="detail"><div class="label">National ID</div><div id="returnedId">—</div></div>
+        <div class="detail"><div class="label">ODM Membership No.</div><div id="membershipNo">—</div></div>
+        <div class="detail"><div class="label">Date of Birth</div><div id="dateOfBirth">—</div></div>
+        <div class="detail"><div class="label">Assigned Polling Station</div><div id="voterStation">—</div></div>
+        <div class="detail"><div class="label">This Officer's Station</div><div id="officerStation">—</div></div>
+        <div class="detail"><div class="label">Voting Status</div><div id="votingStatus">—</div></div>
+      </div>
+      <div class="photo-grid">
+        <div class="photo-card">
+          <h3>Passport Photo</h3>
+          <img id="photo" alt="Stored voter passport photograph" onclick="openZoom(this, 'Passport Photo')" title="Tap or click to enlarge">
+        </div>
+        <div class="photo-card" id="idPhotoCard">
+          <h3>ID Photo</h3>
+          <img id="idPhoto" alt="Stored voter ID photograph" onclick="openZoom(this, 'ID Photo')" title="Tap or click to enlarge">
+        </div>
+      </div>
+      <div class="voting-choice">
+       <h3>Approve voter for the station’s voting method</h3>
+       <div class="choice-buttons">
+        <button id="electronicVoting" class="vote-btn electronic-btn" hidden disabled onclick="approveVoter('electronic')">ELECTRONIC VOTING</button>
+        <button id="paperVoting" class="vote-btn paper-btn" hidden disabled onclick="approveVoter('paper')">PAPER VOTING — ISSUE BALLOTS</button>
+       </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="votingApprovalDialog" aria-labelledby="votingApprovalTitle" aria-describedby="votingApprovalInstruction votingApprovalNote">
+  <form method="dialog" class="approval-dialog-content">
+    <h2 id="votingApprovalTitle"></h2>
+    <p id="votingApprovalInstruction"></p>
+    <p id="votingApprovalNote" class="approval-dialog-note"></p>
+    <div class="approval-dialog-actions">
+      <button type="submit" value="cancel" class="approval-cancel" autofocus>Cancel</button>
+      <button type="submit" value="approve" id="votingApprovalSubmit" class="approval-submit"></button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+let currentNationalId = null;
+let assignedStreamClosed = false;
+let stationMethod = "";
+let streamOpened = false;
+const votingButtons=()=>[document.getElementById("electronicVoting"),document.getElementById("paperVoting")];
+function disableVotingButtons(disabled=true){
+  votingButtons().forEach(button=>{
+    const method=button.id==="paperVoting"?"paper":"electronic";
+    button.hidden=method!==stationMethod;
+    button.style.display=button.hidden?"none":"";
+    button.disabled=disabled||button.hidden||!streamOpened;
+  });
+}
+
+function showElectronicApproval(approved){
+  const button=document.getElementById("electronicVoting");
+  button.textContent=approved?"Proceed to Vote":"ELECTRONIC VOTING";
+  button.dataset.approved=String(approved);
+}
+
+function setStatus(text, kind){
+  const el=document.getElementById("status");
+  el.textContent=text;
+  el.className=kind||"";
+}
+
+async function verifyVoter(){
+  if(assignedStreamClosed){setStatus("Voting is closed for this stream. Wait for an administrator to reopen it.","bad");return}
+  const id=document.getElementById("nationalId").value.trim();
+  const result=document.getElementById("result");
+  showElectronicApproval(false);
+  result.style.display="none"; disableVotingButtons(true); currentNationalId=null;
+  if(!id){setStatus("Enter a membership serial number.","bad");return}
+  setStatus("Checking the master voters register...","");
+  try{
+    const r=await fetch("/api/verify?national_id="+encodeURIComponent(id),{cache:"no-store"});
+    const d=await r.json();
+    if(!r.ok||d.error) throw new Error(d.error||"Verification failed");
+    if(!d.found){setStatus(d.message,"bad");return}
+
+    currentNationalId=d.national_id||id;
+    document.getElementById("voterName").textContent=d.full_name||"Not available";
+    document.getElementById("returnedId").textContent=currentNationalId;
+    document.getElementById("membershipNo").textContent=d.odm_membership_no||"Not available";
+    document.getElementById("dateOfBirth").textContent=d.date_of_birth||"Not available";
+    document.getElementById("voterStation").textContent=d.polling_station_display||d.polling_station||"Not available";
+    document.getElementById("officerStation").textContent=d.officer_station_display||d.officer_station||"Not assigned";
+
+    const vs=document.getElementById("votingStatus");
+    if(d.eligibility==="ELIGIBLE"){
+      vs.innerHTML=d.entrance_approved ? '<span class="badge eligible">APPROVED — PROCEED TO VOTING</span>' : '<span class="badge eligible">ELIGIBLE — AWAITING ENTRANCE APPROVAL</span>';
+      setStatus(d.message,"ok");
+      showElectronicApproval(Boolean(d.entrance_approved));
+      disableVotingButtons(Boolean(d.entrance_approved));
+    }else if(d.eligibility==="ALREADY_VOTED"){
+      vs.innerHTML='<span class="badge voted">ALREADY VOTED</span>';
+      setStatus(d.message + (d.voted_at_station ? " Station: "+(d.voted_at_station||"") : ""),"bad");
+    }else{
+      vs.innerHTML='<span class="badge wrong">'+d.eligibility.replaceAll("_"," ")+'</span>';
+      setStatus(d.message,"warn");
+    }
+
+    const img=document.getElementById("photo");
+    if(d.photo){img.style.display="block";img.src=d.image_url+"&t="+Date.now()}
+    else{img.style.display="none";img.removeAttribute("src")}
+
+    const idImg=document.getElementById("idPhoto");
+    const idCard=document.getElementById("idPhotoCard");
+    if(d.id_photo && d.id_photo_url){
+      idCard.style.display="block";
+      idImg.style.display="block";
+      idImg.src=d.id_photo_url+"&t="+Date.now();
+    }else{
+      idImg.style.display="none";
+      idImg.removeAttribute("src");
+      idCard.style.display="none";
+    }
+
+    result.style.display="block";
+  }catch(e){setStatus(e.message,"bad")}
+}
+
+function confirmVotingApproval(paper){
+  const dialog=document.getElementById("votingApprovalDialog");
+  if(dialog.open) return Promise.resolve(false);
+  document.getElementById("votingApprovalTitle").textContent=paper
+    ? "Approve paper voting" : "Approve electronic voting";
+  document.getElementById("votingApprovalInstruction").textContent=paper
+    ? "Once approved, issue the voter their paper ballots."
+    : "Once approved, direct the voter to the electronic voting terminal.";
+  document.getElementById("votingApprovalNote").textContent=paper
+    ? "Approval marks the voter as voted and blocks access to the electronic voting terminal."
+    : "Do not issue paper ballots to this voter.";
+  document.getElementById("votingApprovalSubmit").textContent=paper
+    ? "Approve paper voting" : "Approve electronic voting";
+  dialog.returnValue="";
+  dialog.showModal();
+  return new Promise(resolve=>{
+    dialog.addEventListener("close",()=>resolve(dialog.returnValue==="approve"),{once:true});
+  });
+}
+
+async function approveVoter(votingMethod){
+  if(!currentNationalId||votingMethod!==stationMethod||!streamOpened) return;
+  const approvedVoterId=currentNationalId;
+  const paper=votingMethod==="paper";
+  if(!await confirmVotingApproval(paper)) return;
+  if(currentNationalId!==approvedVoterId||votingMethod!==stationMethod||!streamOpened||assignedStreamClosed) return;
+  disableVotingButtons(true);
+  setStatus(paper?"Recording Paper Voting and locking electronic access...":"Recording Electronic Voting admission...","");
+  try{
+    const r=await fetch("/api/approve-voter",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({national_id:approvedVoterId,voting_method:votingMethod})
+    });
+    const d=await r.json();
+    if(currentNationalId!==approvedVoterId) return;
+    if(r.ok && d.success){
+      if(!paper) showElectronicApproval(true);
+      document.getElementById("votingStatus").innerHTML=paper
+        ? '<span class="badge voted">PAPER VOTING — MARKED AS VOTED</span>'
+        : '<span class="badge eligible">ELECTRONIC VOTING — PROCEED TO TERMINAL</span>';
+      setStatus(d.message,"ok");
+    }else{
+      setStatus(d.message||d.error||"Unable to mark voter.","bad");
+      await verifyVoter();
+    }
+  }catch(e){setStatus(e.message,"bad")}
+}
+
+document.getElementById("nationalId").addEventListener("keydown",e=>{if(e.key==="Enter")verifyVoter()});
+
+async function refreshAssignedStreamStatus(){
+ const banner=document.getElementById('streamLiveStatus'),input=document.getElementById('nationalId'),button=document.getElementById('verifyVoterButton');
+ try{
+  const response=await fetch('/api/assigned-stream-status',{credentials:'same-origin',cache:'no-store'}),data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'Status unavailable');
+  const wasClosed=assignedStreamClosed;assignedStreamClosed=Boolean(data.closed);
+  const previousMethod=stationMethod, previouslyOpen=streamOpened;
+  stationMethod=data.voting_method||"";
+  streamOpened=Boolean(data.opened&&!data.closed&&stationMethod);
+  document.getElementById("stationVotingMethod")?.replaceChildren(
+    stationMethod==="paper"?"PAPER VOTING ONLY":stationMethod==="electronic"?"ELECTRONIC VOTING ONLY":"Voting method will be set at pairing."
+  );
+  if(previousMethod!==stationMethod||previouslyOpen!==streamOpened)disableVotingButtons(true);
+  banner.className='stream-live-status '+(assignedStreamClosed?'closed':'open');
+  banner.textContent=assignedStreamClosed
+   ? 'STREAM CLOSED — voter verification is paused until the Administrator reopens this stream.'
+   : (wasClosed?'STREAM REOPENED — voter verification may continue now.':'STREAM OPEN — voter verification may continue.');
+  if(!assignedStreamClosed&&!streamOpened){
+   banner.className='stream-live-status waiting';
+   banner.textContent='Pair the Voting Terminal and open the stream to begin verification.';
+  }
+  input.disabled=!streamOpened;button.disabled=!streamOpened;
+  if(assignedStreamClosed){disableVotingButtons(true);currentNationalId=null;document.getElementById('result').style.display='none';}
+ }catch(error){
+  streamOpened=false;disableVotingButtons(true);
+  input.disabled=true;button.disabled=true;currentNationalId=null;
+  banner.className='stream-live-status waiting';
+  banner.textContent='Stream status connection interrupted. Retrying automatically…';
+ }
+}
+refreshAssignedStreamStatus();setInterval(refreshAssignedStreamStatus,12000);
+{% if officer_role != 'admin' and officer_role != 'terminal' %}
+fetch("/api/station-capacity",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  if(!d.error){
+    document.getElementById("capacityNote").textContent =
+      d.streams+" stream(s) × "+d.agents_per_stream+" agents = "+
+      d.capacity+" maximum. Active: "+d.active_agents+
+      ". Available slots: "+d.available+".";
+  }
+}).catch(()=>{});
+{% endif %}
+
+function openZoom(img, caption){
+  if(!img || !img.src) return;
+  const modal=document.getElementById("zoomModal");
+  const zoom=document.getElementById("zoomImage");
+  const cap=document.getElementById("zoomCaption");
+  zoom.src=img.src;
+  cap.textContent=caption||"Voter Photo";
+  modal.classList.add("open");
+  document.body.style.overflow="hidden";
+}
+function closeZoom(event){
+  if(event && event.target && event.target.id==="zoomImage") return;
+  const modal=document.getElementById("zoomModal");
+  modal.classList.remove("open");
+  document.getElementById("zoomImage").removeAttribute("src");
+  document.body.style.overflow="";
+}
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    const modal=document.getElementById("zoomModal");
+    if(modal.classList.contains("open")) closeZoom();
+  }
+});
+
+// Keep the entrance-terminal lease and its current GPS locality fresh.
+function refreshTerminalLocality(){
+ const send=payload=>fetch("/api/terminal-session/keepalive",{
+  method:"POST",credentials:"same-origin",cache:"no-store",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(payload)
+ }).catch(()=>{});
+ if(!navigator.geolocation){send({});return;}
+ navigator.geolocation.getCurrentPosition(position=>send({gps_lat:position.coords.latitude,gps_lon:position.coords.longitude,gps_accuracy:position.coords.accuracy}),()=>send({}),{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+refreshTerminalLocality();setInterval(refreshTerminalLocality,45000);
+
+async function loadPairingCode(force=false){
+ const code=document.getElementById('terminalPairingCode'),expiry=document.getElementById('terminalPairingExpiry'),button=document.getElementById('pairingRefresh');
+ if(!code)return;
+ try{
+  const response=await fetch('/api/terminal-session/pairing-code',{method:force?'POST':'GET',credentials:'same-origin',cache:'no-store'});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Pairing code unavailable');
+  if(data.used){code.textContent='PAIRED';expiry.textContent='Voting Terminal paired successfully. Only an administrator can reset this station.';button.disabled=true;button.textContent='Code Used — Station Paired';return;}
+  code.textContent=data.pairing_code||'EXPIRED';button.disabled=!data.can_regenerate;
+  button.textContent=data.can_regenerate?'Generate New Code':'New Code Available After Expiry';
+  if(data.code_current){const seconds=Math.max(0,Number(data.seconds_remaining||0)),minutes=Math.floor(seconds/60),remainder=String(seconds%60).padStart(2,'0');expiry.textContent='Unused code expires in '+minutes+':'+remainder+'. It can be regenerated only after expiry.';}
+  else{expiry.textContent='This code expired without being used. Generate a new code for the Voting Terminal.';}
+ }catch(error){expiry.textContent='Connection interrupted. Pairing status will retry automatically.';}
+}
+loadPairingCode(false);setInterval(()=>loadPairingCode(false),10000);
+window.addEventListener('online',()=>{
+ refreshTerminalLocality();
+ loadPairingCode(false);
+});
+
+</script>
+
+<div id="zoomModal" class="zoom-modal" onclick="closeZoom(event)">
+  <button class="zoom-close" type="button" onclick="closeZoom(event)" aria-label="Close enlarged photo">×</button>
+  <img id="zoomImage" class="zoom-content" alt="Enlarged voter verification image">
+  <div id="zoomCaption" class="zoom-caption"></div>
+</div>
+
+</body>
+</html>
