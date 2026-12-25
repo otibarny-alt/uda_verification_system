@@ -31,7 +31,7 @@ button{width:100%;padding:16px;margin-top:12px;border:0;border-radius:9px;backgr
 @media(max-width:640px){body{padding:14px;font-size:17px}.main-navigation-nav{width:100%;margin:0 auto 12px}.verification-banner{width:100%;margin-bottom:14px}.card{padding:23px}.card h2{font-size:27px}.main-navigation-link{width:100%;padding:12px 14px;font-size:16px}}
 </style></head>
 <body><div class="wrap">
-<img class="verification-banner" src="{{ url_for('static', filename=party_banner_filename, v=party_banner_version) }}" alt="{{ party_brand.name }} Voters Verification System">
+<img class="verification-banner" src="{{ url_for('static', filename='uda-terminal-logo.webp') }}" alt="United Democratic Alliance" style="width:clamp(3.5rem,12vw,6rem);height:auto;max-width:100%;object-fit:contain">
 <div class="card">
 {% if reconnecting %}
 <h2>Reconnecting Entrance Verification</h2>
