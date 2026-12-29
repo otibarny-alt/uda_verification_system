@@ -1,0 +1,26 @@
+diff --git a/app.py b/app.py
+index c5de5f6..4d4bb5a 100644
+--- a/app.py
++++ b/app.py
+@@ -1472,6 +1472,8 @@ def lookup_voter_any_source(national_id):
+ 
+ 
+ def lookup_voter_by_serial(serial_no):
++    if re.fullmatch(r"[0-9]{1,10}", serial_no):
++        serial_no = "UDA-V-" + serial_no.zfill(10)
+     row = lookup_uda_voter(master_register, serial_no=serial_no)
+     if row is None:
+         return None, None
+diff --git a/templates/index.html b/templates/index.html
+index b0a0c12..e26f943 100644
+--- a/templates/index.html
++++ b/templates/index.html
+@@ -93,7 +93,7 @@ a{color:inherit}.optout{background:#a11;color:#fff;padding:8px 12px;border-radiu
+     <p>Election: <strong>{{ election_display }}</strong></p>
+     <div id="streamLiveStatus" class="stream-live-status waiting">Confirming the assigned stream status…</div>
+     <div class="row">
+-      <input id="nationalId" inputmode="numeric" placeholder="Enter membership serial number" autocomplete="off" title="Enter the membership serial number.">
++      <input id="nationalId" inputmode="numeric" placeholder="Enter the serial number digits" autocomplete="off" title="Enter the digits after UDA-V-.">
+       <button class="primary" id="verifyVoterButton" onclick="verifyVoter()">Verify Voter</button>
+     </div>
+     <div id="status"></div>
