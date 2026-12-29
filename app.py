@@ -1472,6 +1472,8 @@ def lookup_voter_any_source(national_id):
 
 
 def lookup_voter_by_serial(serial_no):
+    if re.fullmatch(r"[0-9]{1,10}", serial_no):
+        serial_no = "UDA-V-" + serial_no.zfill(10)
     row = lookup_uda_voter(master_register, serial_no=serial_no)
     if row is None:
         return None, None
