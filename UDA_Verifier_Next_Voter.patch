@@ -1,0 +1,51 @@
+diff --git a/templates/index.html b/templates/index.html
+index b0a0c12..093517f 100644
+--- a/templates/index.html
++++ b/templates/index.html
+@@ -79,7 +79,7 @@ a{color:inherit}.optout{background:#a11;color:#fff;padding:8px 12px;border-radiu
+   </div>
+ 
+   {% if officer_role == 'terminal' %}
+-  <div class="pairing-panel">
++  <div id="terminalPairingPanel" class="pairing-panel">
+     <strong>Voting Terminal Pairing Code</strong>
+     <div id="terminalPairingCode" class="pairing-code">Loading…</div>
+     <p id="stationVotingMethod" role="status"></p>
+@@ -247,6 +247,8 @@ function confirmVotingApproval(paper){
+ async function approveVoter(votingMethod){
+   if(!currentNationalId||votingMethod!==stationMethod||!streamOpened) return;
+   const approvedVoterId=currentNationalId;
++  const serialInput=document.getElementById("nationalId");
++  const approvedSerialEntry=serialInput.value;
+   const paper=votingMethod==="paper";
+   if(!await confirmVotingApproval(paper)) return;
+   if(currentNationalId!==approvedVoterId||votingMethod!==stationMethod||!streamOpened||assignedStreamClosed) return;
+@@ -261,10 +263,10 @@ async function approveVoter(votingMethod){
+     const d=await r.json();
+     if(currentNationalId!==approvedVoterId) return;
+     if(r.ok && d.success){
+-      if(!paper) showElectronicApproval(true);
+-      document.getElementById("votingStatus").innerHTML=paper
+-        ? '<span class="badge voted">PAPER VOTING — MARKED AS VOTED</span>'
+-        : '<span class="badge eligible">ELECTRONIC VOTING — PROCEED TO TERMINAL</span>';
++      currentNationalId=null;
++      document.getElementById("result").style.display="none";
++      if(serialInput.value===approvedSerialEntry) serialInput.value="";
++      if(!serialInput.disabled) serialInput.focus();
+       setStatus(d.message,"ok");
+     }else{
+       setStatus(d.message||d.error||"Unable to mark voter.","bad");
+@@ -356,10 +358,12 @@ refreshTerminalLocality();setInterval(refreshTerminalLocality,45000);
+ async function loadPairingCode(force=false){
+  const code=document.getElementById('terminalPairingCode'),expiry=document.getElementById('terminalPairingExpiry'),button=document.getElementById('pairingRefresh');
+  if(!code)return;
++ const panel=document.getElementById('terminalPairingPanel');
+  try{
+   const response=await fetch('/api/terminal-session/pairing-code',{method:force?'POST':'GET',credentials:'same-origin',cache:'no-store'});
+   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Pairing code unavailable');
+-  if(data.used){code.textContent='PAIRED';expiry.textContent='Voting Terminal paired successfully. Only an administrator can reset this station.';button.disabled=true;button.textContent='Code Used — Station Paired';return;}
++  panel.hidden=Boolean(data.used);
++  if(data.used)return;
+   code.textContent=data.pairing_code||'EXPIRED';button.disabled=!data.can_regenerate;
+   button.textContent=data.can_regenerate?'Generate New Code':'New Code Available After Expiry';
+   if(data.code_current){const seconds=Math.max(0,Number(data.seconds_remaining||0)),minutes=Math.floor(seconds/60),remainder=String(seconds%60).padStart(2,'0');expiry.textContent='Unused code expires in '+minutes+':'+remainder+'. It can be regenerated only after expiry.';}
